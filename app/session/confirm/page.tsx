@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useSession } from "@/hooks/useSession";
@@ -11,8 +11,11 @@ export default function ConfirmPage() {
   const { session, isComplete, answerQuestion } = useSession();
   const [track, setTrack] = useState<SpotifyTrack | null>(null);
   const [guestName, setGuestName] = useState<string>("");
+  // Prevents the effect from re-running (and redirecting) after submission
+  const submitted = useRef(false);
 
   useEffect(() => {
+    if (submitted.current) return;
     if (!session) {
       router.replace("/");
       return;
@@ -41,6 +44,7 @@ export default function ConfirmPage() {
 
   function handleConfirm() {
     if (!track) return;
+    submitted.current = true;
     answerQuestion({
       guestName: guestName || undefined,
       trackName: track.name,
