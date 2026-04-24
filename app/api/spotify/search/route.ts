@@ -1,69 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
+import { spotifyFetch } from "@/lib/spotify";
+import type { SongChoice } from "@/lib/types";
 
-// Module-level token cache (persists within a serverless instance lifetime)
-let cachedToken: string | null = null;
-let tokenExpiresAt = 0;
-
-async function getClientToken(): Promise<string> {
-  if (cachedToken && Date.now() < tokenExpiresAt - 30_000) {
-    return cachedToken;
-  }
-
-  const credentials = Buffer.from(
-    `${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`
-  ).toString("base64");
-
-  const res = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Authorization: `Basic ${credentials}`,
-    },
-    body: "grant_type=client_credentials",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Token fetch failed: ${res.status}`);
-  }
-
-  const data = await res.json();
-  cachedToken = data.access_token as string;
-  tokenExpiresAt = Date.now() + (data.expires_in as number) * 1000;
-  return cachedToken;
-}
+type SpotifySearchResponse = {
+  tracks?: {
+    items: Array<{
+      id: string;
+      name: string;
+      uri: string;
+      external_urls?: { spotify?: string };
+      album?: {
+        name: string;
+        images?: Array<{ url: string }>;
+      };
+      artists?: Array<{ name: string }>;
+    }>;
+  };
+};
 
 export async function GET(request: NextRequest) {
-  const q = request.nextUrl.searchParams.get("q");
-  if (!q || q.trim().length < 2) {
+  const query = request.nextUrl.searchParams.get("q")?.trim();
+
+  if (!query) {
     return NextResponse.json({ tracks: [] });
   }
 
   try {
-    const token = await getClientToken();
-    const searchUrl = `https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=10&market=US`;
+    const data = await spotifyFetch<SpotifySearchResponse>(
+      `/search?type=track&limit=8&q=${encodeURIComponent(query)}`,
+    );
 
-    const res = await fetch(searchUrl, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const tracks: SongChoice[] =
+      data.tracks?.items.map((track) => ({
+        id: track.id,
+        name: track.name,
+        artistNames: track.artists?.map((artist) => artist.name) ?? [],
+        albumName: track.album?.name ?? "",
+        provider: "spotify",
+        externalUrl: track.external_urls?.spotify ?? `https://open.spotify.com/track/${track.id}`,
+        imageUrl: track.album?.images?.[0]?.url ?? null,
+        spotifyUri: track.uri,
+      })) ?? [];
 
-    if (!res.ok) {
-      // Token may have been revoked — clear cache and retry once
-      cachedToken = null;
-      tokenExpiresAt = 0;
-      const freshToken = await getClientToken();
-      const retryRes = await fetch(searchUrl, {
-        headers: { Authorization: `Bearer ${freshToken}` },
-      });
-      if (!retryRes.ok) {
-        return NextResponse.json({ tracks: [] }, { status: 502 });
-      }
-      const retryData = await retryRes.json();
-      return NextResponse.json({ tracks: retryData.tracks?.items ?? [] });
-    }
-
-    const data = await res.json();
-    return NextResponse.json({ tracks: data.tracks?.items ?? [] });
-  } catch {
-    return NextResponse.json({ tracks: [] }, { status: 500 });
+    return NextResponse.json({ tracks });
+  } catch (caughtError) {
+    const message = caughtError instanceof Error ? caughtError.message : "Spotify search failed.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

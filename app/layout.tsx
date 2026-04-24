@@ -1,30 +1,19 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import "./globals.css";
-import { SessionProvider } from "@/context/SessionContext";
 
 export const metadata: Metadata = {
-  title: "Ask the Aux",
-  description: "A pass-around party playlist app powered by Spotify",
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  viewportFit: "cover",
+  title: "Ask The Aux",
+  description: "Build a shared Spotify playlist by passing one question around the room.",
 };
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <html lang="en">
-      <body className="bg-bg text-white antialiased">
-        <SessionProvider>{children}</SessionProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
