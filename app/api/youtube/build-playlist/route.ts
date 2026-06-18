@@ -1,24 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { PlaylistEntry } from "@/lib/types";
+import { getProviderTrackIds, normalizeBuildPlaylistPayload } from "@/lib/playlist-payload";
 import { getValidUserAccessToken, youtubeFetch } from "@/lib/youtube";
-
-type BuildPlaylistPayload = {
-  question: string;
-  entries: PlaylistEntry[];
-};
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as BuildPlaylistPayload;
-    const question = body.question?.trim();
-    const entries = body.entries ?? [];
+    const body = await request.json();
+    const payload = normalizeBuildPlaylistPayload(body);
 
-    if (!question) {
-      return NextResponse.json({ error: "Question is required." }, { status: 400 });
+    if ("error" in payload) {
+      return NextResponse.json({ error: payload.error }, { status: 400 });
     }
 
-    if (!entries.length) {
-      return NextResponse.json({ error: "At least one answer is required." }, { status: 400 });
+    const videoIds = getProviderTrackIds(payload.entries, "youtube");
+
+    if (videoIds.length !== payload.entries.length) {
+      return NextResponse.json(
+        { error: "Every answer must be a YouTube result before building a YouTube playlist." },
+        { status: 400 },
+      );
     }
 
     const accessToken = await getValidUserAccessToken();
@@ -30,17 +29,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const videoIds = entries
-      .filter((entry) => entry.track.provider === "youtube" && entry.track.youtubeVideoId)
-      .map((entry) => entry.track.youtubeVideoId as string);
-
-    if (videoIds.length !== entries.length) {
-      return NextResponse.json(
-        { error: "Every answer must be a YouTube result before building a YouTube playlist." },
-        { status: 400 },
-      );
-    }
-
     const playlist = await youtubeFetch<{
       id: string;
     }>(
@@ -49,8 +37,8 @@ export async function POST(request: NextRequest) {
         method: "POST",
         body: JSON.stringify({
           snippet: {
-            title: `Ask The Aux: ${question.slice(0, 100)}`,
-            description: `Built from one shared question on ${new Date().toLocaleDateString("en-US")}.`,
+            title: payload.playlistName.slice(0, 100),
+            description: `Ask The Aux question: ${payload.question}`.slice(0, 5000),
           },
           status: {
             privacyStatus: "private",

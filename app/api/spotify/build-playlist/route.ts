@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getProviderTrackIds, normalizeBuildPlaylistPayload } from "@/lib/playlist-payload";
 import { getValidUserAccessToken, spotifyFetch } from "@/lib/spotify";
-import type { PlaylistEntry } from "@/lib/types";
-
-type BuildPlaylistPayload = {
-  question: string;
-  entries: PlaylistEntry[];
-};
 
 function chunk<T>(items: T[], size: number) {
   const chunks: T[][] = [];
@@ -19,16 +14,20 @@ function chunk<T>(items: T[], size: number) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as BuildPlaylistPayload;
-    const question = body.question?.trim();
-    const entries = body.entries ?? [];
+    const body = await request.json();
+    const payload = normalizeBuildPlaylistPayload(body);
 
-    if (!question) {
-      return NextResponse.json({ error: "Question is required." }, { status: 400 });
+    if ("error" in payload) {
+      return NextResponse.json({ error: payload.error }, { status: 400 });
     }
 
-    if (!entries.length) {
-      return NextResponse.json({ error: "At least one answer is required." }, { status: 400 });
+    const uris = getProviderTrackIds(payload.entries, "spotify");
+
+    if (uris.length !== payload.entries.length) {
+      return NextResponse.json(
+        { error: "Every answer must be a Spotify track before building a Spotify playlist." },
+        { status: 400 },
+      );
     }
 
     const accessToken = await getValidUserAccessToken();
@@ -39,8 +38,9 @@ export async function POST(request: NextRequest) {
         { status: 401 },
       );
     }
-    const playlistName = `Ask The Aux: ${question.slice(0, 60)}`;
-    const description = `Built on ${new Date().toLocaleDateString("en-US")} from one shared question.`;
+
+    const playlistName = payload.playlistName.slice(0, 100);
+    const description = `Ask The Aux question: ${payload.question}`;
 
     const playlist = await spotifyFetch<{
       id: string;
@@ -51,23 +51,12 @@ export async function POST(request: NextRequest) {
         method: "POST",
         body: JSON.stringify({
           name: playlistName,
-          description,
+          description: description.slice(0, 300),
           public: false,
         }),
       },
       accessToken,
     );
-
-    const uris = entries
-      .filter((entry) => entry.track.provider === "spotify" && entry.track.spotifyUri)
-      .map((entry) => entry.track.spotifyUri as string);
-
-    if (uris.length !== entries.length) {
-      return NextResponse.json(
-        { error: "Every answer must be a Spotify track before building a Spotify playlist." },
-        { status: 400 },
-      );
-    }
 
     for (const uriBatch of chunk(uris, 100)) {
       await spotifyFetch(

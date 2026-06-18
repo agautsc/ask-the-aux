@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { decodeHtmlEntities } from "@/lib/html-text";
 import type { SongChoice } from "@/lib/types";
 import { getYouTubeApiKey, youtubeFetch } from "@/lib/youtube";
 
@@ -44,8 +45,8 @@ export async function GET(request: NextRequest) {
         return [
           {
             id: item.id.videoId,
-            name: item.snippet.title,
-            artistNames: item.snippet.channelTitle ? [item.snippet.channelTitle] : [],
+            name: decodeHtmlEntities(item.snippet.title),
+            artistNames: item.snippet.channelTitle ? [decodeHtmlEntities(item.snippet.channelTitle)] : [],
             albumName: "YouTube",
             provider: "youtube",
             externalUrl: `https://www.youtube.com/watch?v=${item.id.videoId}`,

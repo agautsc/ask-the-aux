@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  EntrySummary,
+  ordinal,
+  ProviderCard,
+  SearchResultCard,
+  SelectedSongCard,
+} from "@/app/round-components";
 import type { MediaProvider, PlaylistEntry, SongChoice } from "@/lib/types";
 
 type ProviderSession = {
@@ -33,182 +40,6 @@ function createEntry(name: string, track: SongChoice): PlaylistEntry {
   };
 }
 
-function ordinal(value: number) {
-  const remainder = value % 100;
-
-  if (remainder >= 11 && remainder <= 13) {
-    return `${value}th`;
-  }
-
-  switch (value % 10) {
-    case 1:
-      return `${value}st`;
-    case 2:
-      return `${value}nd`;
-    case 3:
-      return `${value}rd`;
-    default:
-      return `${value}th`;
-  }
-}
-
-function ProviderCard({
-  provider,
-  currentProvider,
-  title,
-  description,
-  connected,
-  disabled,
-  onChoose,
-}: {
-  provider: MediaProvider;
-  currentProvider: MediaProvider;
-  title: string;
-  description: string;
-  connected: boolean;
-  disabled: boolean;
-  onChoose: (provider: MediaProvider) => void;
-}) {
-  const isSelected = provider === currentProvider;
-
-  return (
-    <button
-      className={`provider-card ${isSelected ? "selected" : ""}`}
-      type="button"
-      onClick={() => onChoose(provider)}
-      disabled={disabled}
-    >
-      <span className="provider-card-top">
-        <strong>{title}</strong>
-        <span className={`connection-dot ${connected ? "connected" : ""}`} />
-      </span>
-      <span>{description}</span>
-      <small>{connected ? "Connected" : "Connect before the playlist is built"}</small>
-    </button>
-  );
-}
-
-function SongArtwork({ track }: { track: SongChoice }) {
-  return track.imageUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className="cover" src={track.imageUrl} alt={`${track.albumName} cover`} />
-  ) : (
-    <div className="cover" />
-  );
-}
-
-function SelectedSongCard({
-  track,
-  label = "Your answer",
-  onClear,
-}: {
-  track: SongChoice;
-  label?: string;
-  onClear?: () => void;
-}) {
-  return (
-    <div className="selected-song-card">
-      <SongArtwork track={track} />
-      <div className="song-meta">
-        <span className="card-label">{label}</span>
-        <strong>{track.name}</strong>
-        <span>
-          {track.artistNames.join(", ")}
-          {track.albumName ? ` - ${track.albumName}` : ""}
-        </span>
-      </div>
-      {onClear ? (
-        <button className="button secondary compact" type="button" onClick={onClear}>
-          Change
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-function SearchResultCard({
-  track,
-  selected,
-  onSelect,
-}: {
-  track: SongChoice;
-  selected: boolean;
-  onSelect: (track: SongChoice) => void;
-}) {
-  return (
-    <div className="search-card">
-      <SongArtwork track={track} />
-      <div className="song-meta">
-        <strong>{track.name}</strong>
-        <span>
-          {track.artistNames.join(", ")}
-          {track.albumName ? ` - ${track.albumName}` : ""}
-        </span>
-      </div>
-      <button
-        className={`button ${selected ? "secondary" : ""}`}
-        type="button"
-        onClick={() => onSelect(track)}
-      >
-        {selected ? "Selected" : "Choose song"}
-      </button>
-    </div>
-  );
-}
-
-function EntrySummary({
-  entry,
-  index,
-  editable,
-  duplicate,
-  onEdit,
-  onRemove,
-  onMoveUp,
-  onMoveDown,
-}: {
-  entry: PlaylistEntry;
-  index: number;
-  editable: boolean;
-  duplicate: boolean;
-  onEdit?: () => void;
-  onRemove?: () => void;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
-}) {
-  return (
-    <div className={`entry-card ${duplicate ? "warning" : ""}`}>
-      <div className="entry-main">
-        <SongArtwork track={entry.track} />
-        <div>
-          <strong>
-            {index + 1}. {entry.name || "Missing name"}
-          </strong>
-          <span>
-            {entry.track.name} by {entry.track.artistNames.join(", ")}
-          </span>
-          {duplicate ? <small>Duplicate song in this round</small> : null}
-        </div>
-      </div>
-      {editable ? (
-        <div className="entry-actions">
-          <button className="icon-button" type="button" onClick={onMoveUp} aria-label="Move answer up">
-            Up
-          </button>
-          <button className="icon-button" type="button" onClick={onMoveDown} aria-label="Move answer down">
-            Down
-          </button>
-          <button className="button secondary compact" type="button" onClick={onEdit}>
-            Edit
-          </button>
-          <button className="button secondary compact danger" type="button" onClick={onRemove}>
-            Remove
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export default function HomePage() {
   const [phase, setPhase] = useState<RoundPhase>("setup");
   const [provider, setProvider] = useState<MediaProvider>("youtube");
@@ -231,6 +62,7 @@ export default function HomePage() {
   const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>("idle");
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [playlistName, setPlaylistName] = useState("");
+  const [hostReviewArmed, setHostReviewArmed] = useState(false);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -409,6 +241,7 @@ export default function HomePage() {
     setSearchStatus("idle");
     setBuildError("");
     setEditingEntryId(null);
+    setHostReviewArmed(false);
   }
 
   function changeProvider(nextProvider: MediaProvider) {
@@ -486,6 +319,11 @@ export default function HomePage() {
     setPhase("review");
   }
 
+  function handleRequestHostReview() {
+    setBuildError("");
+    setHostReviewArmed(true);
+  }
+
   function handleEditEntry(entry: PlaylistEntry) {
     setEditingEntryId(entry.id);
     setName(entry.name);
@@ -538,7 +376,8 @@ export default function HomePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          question: playlistName.trim() || question,
+          question,
+          playlistName: playlistName.trim() || `${question} - Ask The Aux`,
           entries,
         }),
       });
@@ -605,6 +444,7 @@ export default function HomePage() {
     setPlaylistUrl(null);
     setPlaylistName("");
     setSubmissionStatus("idle");
+    setHostReviewArmed(false);
     resetCurrentTurn();
     window.localStorage.removeItem(STORAGE_KEY);
   }
@@ -650,6 +490,7 @@ export default function HomePage() {
                 provider="youtube"
                 currentProvider={provider}
                 title="YouTube"
+                badge="Recommended"
                 description="Currently the most reliable connection flow."
                 connected={Boolean(youtubeSession?.connected)}
                 disabled={false}
@@ -659,7 +500,8 @@ export default function HomePage() {
                 provider="spotify"
                 currentProvider={provider}
                 title="Spotify"
-                description="Familiar music search and Spotify playlist creation."
+                badge="Experimental"
+                description="Available for testing, but keep YouTube as the MVP path."
                 connected={Boolean(spotifySession?.connected)}
                 disabled={false}
                 onChoose={changeProvider}
@@ -718,10 +560,13 @@ export default function HomePage() {
                   <button className="button gold" type="button" onClick={handleNextPerson}>
                     Next person answers
                   </button>
-                  <button className="button secondary" type="button" onClick={handleReviewRound}>
-                    Host review
-                  </button>
                 </div>
+                <details className="host-controls">
+                  <summary>Host controls</summary>
+                  <button className="button secondary compact" type="button" onClick={handleReviewRound}>
+                    Review round
+                  </button>
+                </details>
               </div>
             ) : (
               <>
@@ -788,9 +633,15 @@ export default function HomePage() {
                   >
                     {isEditing ? "Save answer" : "Lock answer and pass device"}
                   </button>
-                  <button className="button secondary" type="button" onClick={handleReviewRound}>
-                    Host review
-                  </button>
+                  {hostReviewArmed ? (
+                    <button className="button secondary" type="button" onClick={handleReviewRound}>
+                      Confirm host review
+                    </button>
+                  ) : (
+                    <button className="button secondary" type="button" onClick={handleRequestHostReview}>
+                      Host controls
+                    </button>
+                  )}
                 </div>
 
                 {buildError ? <p className="helper error">{buildError}</p> : null}

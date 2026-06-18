@@ -27,7 +27,6 @@ function getYouTubeEnv() {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI;
-  const apiKey = process.env.YOUTUBE_API_KEY;
 
   if (!clientId || !clientSecret || !redirectUri) {
     throw new Error(
@@ -35,7 +34,7 @@ function getYouTubeEnv() {
     );
   }
 
-  return { clientId, clientSecret, redirectUri, apiKey };
+  return { clientId, clientSecret, redirectUri };
 }
 
 function getStateSecret() {
@@ -299,7 +298,7 @@ export async function getYouTubeProfile() {
 }
 
 export function getYouTubeApiKey() {
-  return getYouTubeEnv().apiKey;
+  return process.env.YOUTUBE_API_KEY;
 }
 
 export async function hasYouTubeConnection() {

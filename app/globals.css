@@ -14,9 +14,9 @@
   --danger: #a33838;
   --warning: #fff1ca;
   --shadow: 0 24px 70px rgba(73, 44, 15, 0.14);
-  --radius-xl: 28px;
-  --radius-lg: 18px;
-  --radius-md: 12px;
+  --radius-xl: 10px;
+  --radius-lg: 8px;
+  --radius-md: 8px;
   --font-display: "Georgia", "Times New Roman", serif;
   --font-body: "Trebuchet MS", "Segoe UI", sans-serif;
 }
@@ -34,10 +34,7 @@ body {
   min-height: 100vh;
   font-family: var(--font-body);
   color: var(--text);
-  background:
-    radial-gradient(circle at 14% 0%, rgba(255, 211, 142, 0.86), transparent 30%),
-    radial-gradient(circle at 86% 18%, rgba(19, 98, 77, 0.18), transparent 30%),
-    linear-gradient(160deg, #f7f0e5 0%, #efe3d1 54%, #e4d7c1 100%);
+  background: linear-gradient(160deg, #f7f0e5 0%, #efe3d1 58%, #e4d7c1 100%);
 }
 
 a {
@@ -107,8 +104,8 @@ input {
 .headline {
   margin: 12px 0 0;
   font-family: var(--font-display);
-  font-size: clamp(2.7rem, 7vw, 5.5rem);
-  line-height: 0.95;
+  font-size: clamp(2.1rem, 5vw, 3.8rem);
+  line-height: 1;
   letter-spacing: 0;
 }
 
@@ -126,8 +123,8 @@ input {
 .handoff-screen h2 {
   margin: 10px 0 10px;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 5vw, 4.4rem);
-  line-height: 1.02;
+  font-size: clamp(1.7rem, 4vw, 3rem);
+  line-height: 1.08;
   letter-spacing: 0;
 }
 
@@ -182,6 +179,23 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.provider-title {
+  display: grid;
+  gap: 6px;
+}
+
+.provider-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--brand-strong);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .provider-card span,
@@ -264,7 +278,7 @@ input {
   min-height: 50px;
   padding: 12px 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   background: var(--brand);
   color: white;
   cursor: pointer;
@@ -362,6 +376,13 @@ input {
   align-items: center;
 }
 
+.search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .selected-song-card {
   padding: 14px;
   background: var(--surface-strong);
@@ -453,7 +474,7 @@ input {
 
 .icon-button {
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   background: white;
   color: var(--text);
   cursor: pointer;
@@ -464,6 +485,18 @@ input {
   display: grid;
   gap: 6px;
   padding: 18px;
+}
+
+.host-controls {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.host-controls summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 800;
 }
 
 .summary-list {
@@ -501,13 +534,13 @@ input {
   }
 
   .headline {
-    font-size: clamp(2.4rem, 14vw, 4rem);
+    font-size: clamp(2rem, 12vw, 3.1rem);
   }
 
   .screen-copy h2,
   .turn-header h2,
   .handoff-screen h2 {
-    font-size: clamp(2rem, 12vw, 3.4rem);
+    font-size: clamp(1.7rem, 10vw, 2.6rem);
   }
 
   .selected-song-card,
@@ -516,8 +549,17 @@ input {
   }
 
   .selected-song-card .button,
-  .search-card .button {
+  .search-card .button,
+  .search-actions {
     grid-column: 1 / -1;
+  }
+
+  .search-actions {
+    justify-content: stretch;
+  }
+
+  .search-actions .button {
+    flex: 1;
   }
 
   .cover {
